@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>平行板电容器 · 数字孪生平台</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#060a12; --card:rgba(18,27,45,.82); --card2:rgba(12,20,34,.72);
+    --line:rgba(92,140,214,.16); --line2:rgba(92,140,214,.30);
+    --txt:#dce7f8; --dim:#8397b8; --cyan:#3ad7ff; --blue:#5d8cff;
+    --amber:#ffb648; --green:#37dc99; --pink:#ff7ab6; --violet:#9d7bff;
+    --mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+  }
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(900px 520px at 10% -10%,rgba(33,78,150,.5),transparent 62%),
+      radial-gradient(820px 520px at 96% 112%,rgba(16,96,124,.34),transparent 64%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:13px; -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  .app{display:grid;grid-template-rows:52px 1fr 34px;height:100vh}
+
+  header{
+    display:flex;align-items:center;gap:14px;padding:0 16px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(22,35,60,.92),rgba(9,15,26,.55));
+  }
+  .logo{width:26px;height:26px;border-radius:8px;position:relative;flex:none;
+    background:linear-gradient(145deg,#2a6cff,#28d6ff);box-shadow:0 0 16px rgba(58,215,255,.45)}
+  .logo::after{content:"";position:absolute;inset:7px 6px;border-radius:3px;
+    background:linear-gradient(180deg,#fff,transparent 55%,#fff);opacity:.9}
+  .brand h1{font-size:15px;font-weight:600;letter-spacing:.4px}
+  .brand p{font-size:10.5px;color:var(--dim);letter-spacing:.6px;margin-top:1px}
+  .tabs{display:flex;gap:6px;margin-left:auto}
+  .tab{
+    padding:6px 15px;border-radius:9px;border:1px solid var(--line2);cursor:pointer;
+    font-size:12.5px;color:#b9c9e4;background:rgba(24,38,62,.6);transition:.18s;
+  }
+  .tab:hover{color:#fff;border-color:rgba(120,180,255,.5)}
+  .tab.on{background:linear-gradient(180deg,#2a6cff,#1c4fd0);border-color:#4d86ff;color:#fff;
+    box-shadow:0 0 18px rgba(60,120,255,.45)}
+  .pill{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#a8bddc;
+    padding:5px 11px;border-radius:20px;background:rgba(16,26,44,.85);border:1px solid var(--line)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}
+
+  main{display:grid;grid-template-columns:288px 1fr 320px;gap:11px;padding:11px;min-height:0}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .col.side{overflow-y:auto;overflow-x:hidden;padding-right:2px}
+  .col.side::-webkit-scrollbar{width:5px}
+  .col.side::-webkit-scrollbar-thumb{background:rgba(90,140,220,.28);border-radius:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+  .card-h{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
+  .card-h b{font-size:12.5px;font-weight:600;color:#eaf2ff;letter-spacing:.3px}
+  .card-h span{font-size:10.5px;color:var(--dim);margin-left:auto;white-space:nowrap}
+
+  .ctl{margin-bottom:11px}
+  .ctl:last-child{margin-bottom:0}
+  .ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .ctl-top label{font-size:12px;color:#c3d3ec}
+  .ctl-top .v{font-family:var(--mono);font-size:13px;color:var(--cyan);font-weight:600}
+  .ctl-top .v i{font-style:normal;font-size:10px;color:var(--dim);margin-left:2px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;outline:none;
+    background:linear-gradient(90deg,#2f6bff,#3ad7ff);opacity:.88;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#fff;border:2px solid #3ad7ff;box-shadow:0 0 10px rgba(58,215,255,.8);cursor:grab;
+  }
+  input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+  input[type=range]:disabled::-webkit-slider-thumb{border-color:#7b8ba5;box-shadow:none}
+
+  select{
+    -webkit-appearance:none;appearance:none;width:100%;padding:5px 26px 5px 8px;
+    border-radius:8px;background:rgba(12,22,38,.95);color:#dce7f8;
+    border:1px solid var(--line2);font-size:12px;outline:none;cursor:pointer;
+    background-image:linear-gradient(45deg,transparent 50%,#7fb0e8 50%),linear-gradient(135deg,#7fb0e8 50%,transparent 50%);
+    background-position:calc(100% - 14px) 11px, calc(100% - 9px) 11px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  select option{background:#0d1828;color:#dce7f8}
+
+  .seg{display:flex;gap:6px}
+  .seg button{
+    flex:1;padding:6px 0;font-size:11.5px;border-radius:8px;cursor:pointer;font-family:inherit;
+    border:1px solid var(--line2);background:rgba(16,27,45,.9);color:#a9bcda;transition:.16s;
+  }
+  .seg button:hover{border-color:rgba(120,180,255,.55);color:#fff}
+  .seg button.on{background:rgba(58,215,255,.14);border-color:rgba(58,215,255,.7);color:#8fe8ff;
+    box-shadow:0 0 14px rgba(58,215,255,.22) inset}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .presets button{
+    padding:7px 4px;font-size:11px;border-radius:8px;cursor:pointer;text-align:center;font-family:inherit;
+    border:1px solid var(--line);background:rgba(18,30,50,.9);color:#a9bcda;transition:.16s;
+  }
+  .presets button:hover{color:#fff;border-color:rgba(120,180,255,.5);background:rgba(30,52,88,.95)}
+
+  .stage{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);background:linear-gradient(180deg,rgba(14,23,40,.9),rgba(8,13,24,.95))}
+  #scene{display:block;width:100%;height:100%}
+  .tag-mode{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:7px;
+    font-size:11px;letter-spacing:.5px;color:#9cc4ff;
+    background:rgba(10,20,36,.8);border:1px solid var(--line2);border-radius:20px;padding:4px 11px}
+  .tag-mode b{color:#fff;font-weight:600}
+  .live{position:absolute;right:12px;top:12px;font-size:10.5px;color:#7f96b8;font-family:var(--mono)}
+
+  .chartbox{height:198px;position:relative;padding:6px 8px 2px;border-radius:12px;
+    border:1px solid var(--line);background:var(--card2);flex:none}
+  #chart{display:block;width:100%;height:100%}
+  .chart-tabs{position:absolute;right:10px;top:7px;display:flex;gap:5px}
+  .chart-tabs button{font-size:10.5px;padding:3px 9px;border-radius:7px;cursor:pointer;font-family:inherit;
+    border:1px solid var(--line);background:rgba(14,24,40,.9);color:#93a8c8}
+  .chart-tabs button.on{color:#8fe8ff;border-color:rgba(58,215,255,.6);background:rgba(58,215,255,.12)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .metric{background:rgba(11,19,33,.85);border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow:hidden}
+  .metric .k{font-size:10.5px;color:var(--dim);letter-spacing:.3px;white-space:nowrap}
+  .metric .n{font-family:var(--mono);font-weight:600;color:#eaf4ff;margin-top:3px;
+    line-height:1.15;white-space:nowrap;font-size:16px;letter-spacing:-.3px}
+  .metric .u{font-size:9.5px;color:var(--dim);margin-left:3px;font-family:"Segoe UI",sans-serif}
+  .metric.c .n{color:var(--cyan)} .metric.q .n{color:var(--amber)}
+  .metric.e .n{color:var(--pink)} .metric.w .n{color:var(--green)}
+  .rows{display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;
+    padding:5px 9px;border-radius:8px;background:rgba(11,19,33,.6);gap:8px}
+  .row span{color:#93a8c8;white-space:nowrap}
+  .row b{font-family:var(--mono);font-weight:600;color:#dff0ff;font-size:11.5px;white-space:nowrap}
+  .formula{font-family:var(--mono);font-size:12.5px;color:#a8f0ff;background:rgba(58,215,255,.07);
+    border:1px dashed rgba(58,215,255,.3);border-radius:9px;padding:8px 10px;text-align:center;
+    letter-spacing:.4px;margin-bottom:7px}
+  .formula small{display:block;font-family:"Segoe UI",sans-serif;font-size:10.5px;color:#7f96b8;
+    letter-spacing:0;margin-top:4px}
+  .note{font-size:10.5px;color:#7f96b8;line-height:1.55}
+  .note em{color:var(--amber);font-style:normal}
+
+  footer{display:flex;align-items:center;gap:10px;padding:0 16px;border-top:1px solid var(--line);
+    font-size:11px;color:#7386a5;background:rgba(8,13,24,.6)}
+  footer .sp{margin-left:auto;display:flex;gap:8px}
+  footer button{font-size:11px;padding:4px 12px;border-radius:7px;cursor:pointer;font-family:inherit;
+    border:1px solid var(--line2);background:rgba(16,27,45,.9);color:#a9bcda}
+  footer button:hover{color:#fff;border-color:rgba(120,180,255,.6)}
+  kbd{font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;
+    background:rgba(90,140,220,.15);border:1px solid var(--line2);color:#a9c8ff}
+
+  body:not(.sensor) .only-sensor{display:none!important}
+  body.sensor .only-cap{display:none!important}
+
+  #cursor{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;display:none;opacity:1;
+    transform:translate3d(-100px,-100px,0);will-change:transform}
+  #cursor svg{display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+  #cursor .ring{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;
+    border:2px solid #3ad7ff;opacity:0}
+  body.rec #cursor{display:block}
+  .hot{outline:2px solid rgba(58,215,255,.75)!important;outline-offset:2px;
+    box-shadow:0 0 20px rgba(58,215,255,.35)!important;border-radius:9px}
+  #caption{position:absolute;left:14px;bottom:12px;max-width:74%;z-index:20;display:none}
+  body.rec #caption{display:block}
+  .cap-t{font-size:15.5px;font-weight:600;color:#eaf4ff;letter-spacing:.3px;
+    text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  .cap-s{font-size:11.5px;color:#9fb6d6;margin-top:3px;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  #titleCard{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+    justify-content:center;z-index:30;
+    background:radial-gradient(640px 380px at 50% 44%,#14294f 0%,#0a1526 46%,#05090f 78%)}
+  body.rec #titleCard{display:flex}
+  #titleCard h2{font-size:31px;letter-spacing:2px;font-weight:600;
+    background:linear-gradient(92deg,#8fe8ff,#5d8cff 60%,#9d7bff);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  #titleCard p{font-size:13px;color:#9fb6d6;margin-top:13px;letter-spacing:1.4px}
+  #titleCard .bar{width:180px;height:2px;margin-top:20px;
+    background:linear-gradient(90deg,transparent,#3ad7ff,transparent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"></div>
+    <div class="brand">
+      <h1>平行板电容器 · 数字孪生实验平台</h1>
+      <p>PARALLEL-PLATE CAPACITOR DIGITAL TWIN</p>
+    </div>
+    <div class="tabs">
+      <div class="tab on" data-view="cap">电容器模式</div>
+      <div class="tab" data-view="sensor">微位移传感模式</div>
+    </div>
+    <div class="pill"><span class="dot" id="srcDot"></span><span id="srcTxt">电源接通 · 12.0 V</span></div>
+  </header>
+
+  <main>
+    <div class="col side">
+      <div class="card">
+        <div class="card-h"><b>① 几何与介质参数</b><span>拖动即算</span></div>
+        <div class="ctl">
+          <div class="ctl-top"><label>极板间距 d</label><div class="v"><span id="v-d">2.00</span><i id="u-d">mm</i></div></div>
+          <input type="range" id="s-d" min="0" max="1000" step="1" value="801">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><label>极板正对面积 S</label><div class="v"><span id="v-a">100</span><i>cm²</i></div></div>
+          <input type="range" id="s-a" min="1" max="600" step="1" value="100">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><label>相对介电常数 εᵣ</label><div class="v"><span id="v-e">1.00</span></div></div>
+          <div style="margin-bottom:6px">
+            <select id="sel-er">
+              <option value="1.0">真空 / 空气　εᵣ = 1.000</option>
+              <option value="2.1">聚四氟乙烯　εᵣ = 2.1</option>
+              <option value="2.2">电容器纸　εᵣ = 2.2</option>
+              <option value="3.0">硅橡胶　εᵣ = 3.0</option>
+              <option value="3.6">环氧树脂　εᵣ = 3.6</option>
+              <option value="5.4">云母　εᵣ = 5.4</option>
+            </select>
+          </div>
+          <input type="range" id="s-er" min="1" max="6" step="0.01" value="1">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><b>② 电源与激励</b><span>驱动方式</span></div>
+        <div class="ctl">
+          <div class="ctl-top"><label>电源电压 U</label><div class="v"><span id="v-u">12.0</span><i>V</i></div></div>
+          <input type="range" id="s-u" min="0" max="60" step="0.5" value="12">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><label>工作状态</label></div>
+          <div class="seg" id="srcSeg">
+            <button data-src="V" class="on">恒压源接通</button>
+            <button data-src="Q">断开·电荷守恒</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><label>极板微振动</label></div>
+          <div class="seg" id="oscSeg">
+            <button data-osc="0" class="on">静置</button>
+            <button data-osc="1">1.0 Hz 振动</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><b>③ 情景预设</b><span>一键加载</span></div>
+        <div class="presets">
+          <button data-preset="std">标准平行板</button>
+          <button data-preset="mic">电容式麦克风</button>
+          <button data-preset="touch">触摸屏单元</button>
+          <button data-preset="surg">手术机器人探头</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="stage">
+        <canvas id="scene"></canvas>
+        <div class="tag-mode">● <b id="modeName">静电场 · 平行板模型</b></div>
+        <div class="live" id="liveTxt">fps 60</div>
+        <div id="caption"><div class="cap-t" id="capT"></div><div class="cap-s" id="capS"></div></div>
+        <div id="titleCard">
+          <h2>平行板电容器数字孪生平台</h2>
+          <p>C = ε₀εᵣS / d　·　参数可调 · 实时求解 · 电场可视化</p>
+          <div class="bar"></div>
+        </div>
+      </div>
+
+      <div class="chartbox">
+        <canvas id="chart"></canvas>
+        <div class="chart-tabs">
+          <button data-chart="cd" class="on">C – d 特性</button>
+          <button data-chart="sig">位移信号</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col side">
+      <div class="card">
+        <div class="card-h"><b>实时物理量</b><span id="rsLabel">解析解</span></div>
+        <div class="grid2 only-cap">
+          <div class="metric c"><div class="k">电容 C</div><div class="n"><span id="r-c">5.31</span><span class="u">pF</span></div></div>
+          <div class="metric q"><div class="k">极板电荷 Q</div><div class="n"><span id="r-q">63.7</span><span class="u">pC</span></div></div>
+          <div class="metric e"><div class="k">场强 E = U/d</div><div class="n"><span id="r-e">6.00</span><span class="u">kV/m</span></div></div>
+          <div class="metric w"><div class="k">储能 W = ½CU²</div><div class="n"><span id="r-w">0.382</span><span class="u">nJ</span></div></div>
+        </div>
+        <div class="grid2 only-sensor">
+          <div class="metric c"><div class="k">位移 Δd</div><div class="n"><span id="s-x">0.00</span><span class="u">µm</span></div></div>
+          <div class="metric q"><div class="k">电容变化 ΔC</div><div class="n"><span id="s-dc">0.0</span><span class="u">fF</span></div></div>
+          <div class="metric e"><div class="k">灵敏度 ΔC/Δd</div><div class="n"><span id="s-sen">61.5</span><span class="u">fF/µm</span></div></div>
+          <div class="metric w"><div class="k">接触力 F</div><div class="n"><span id="s-f">0.0</span><span class="u">µN</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><b>灵敏度与量程</b><span>微分关系</span></div>
+        <div class="rows only-cap">
+          <div class="row"><span>灵敏度 dC/dd</span><b id="r-sen">−22.1 pF/mm</b></div>
+          <div class="row"><span>相对灵敏度 |ΔC/C| / Δd</span><b id="r-rel">0.050 %/µm</b></div>
+          <div class="row"><span>电荷面密度 σ = Q/S</span><b id="r-sig">53.1 nC/m²</b></div>
+        </div>
+        <div class="rows only-sensor">
+          <div class="row"><span id="s-c0k">基准电容 C₀（d₀ = 120 µm）</span><b id="s-c0">7.38 pF</b></div>
+          <div class="row"><span>理论分辨率</span><b id="s-res">≈ 5 nm</b></div>
+          <div class="row"><span>测量量程</span><b>0 – 20 µm</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><b>核心物理模型</b><span>代码中的公式</span></div>
+        <div class="formula">
+          C = ε₀ εᵣ S / d
+          <small>ε₀ = 8.854×10⁻¹² F/m　·　真空介电常数</small>
+        </div>
+        <div class="formula" style="border-color:rgba(255,182,72,.3);color:#ffd089;background:rgba(255,182,72,.07)">
+          Q = C·U　　E = U/d　　W = ½CU²
+          <small>由 C 与几何量实时联立求解</small>
+        </div>
+        <div class="note" id="modelNote">d 减小、S 增大、εᵣ 增大，C 均随之增大；其中 <em>C ∝ 1/d</em> 呈双曲线关系。</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>提示：可直接在场景中 <b style="color:#9cc4ff">上下拖动极板</b> 改变间距 · <kbd>空格</kbd> 暂停 · <kbd>R</kbd> 复位</span>
+    <div class="sp">
+      <button id="btn-csv">导出数据 CSV</button>
+      <button id="btn-reset">复位</button>
+      <button id="btn-full">全屏</button>
+    </div>
+  </footer>
+</div>
+
+<div id="cursor">
+  <svg width="24" height="24" viewBox="0 0 24 24">
+    <path d="M5.5 2.2 20 11.4l-6.6 1.2-2.3 6.8z" fill="#ffffff" stroke="#0a1424" stroke-width="1.4" stroke-linejoin="round"/>
+  </svg>
+  <div class="ring" id="clickRing"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const EPS0 = 8.854187817e-12;
+  const D_MIN = 5e-5, D_MAX = 5e-3;
+  const REC = new URLSearchParams(location.search).has('rec');
+  const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+  const lerp = (a,b,u)=>a+(b-a)*u;
+  const easeIO = u=> u<.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2;
+
+  /* ---------------- 状态 ---------------- */
+  const S = {
+    uD: 801, areaC: 100, er: 1.0, U: 12, src: 'V', Qf: 0, osc: false,
+    view: 'cap', chartTab: 'cd', t: 0, playing: true,
+    dBase: 2e-3, dEff: 2e-3, dragging: false
+  };
+  const SEN = { amp: 1.6e-6, f: 0.9, sigma: 0.30e-15, k: 50 };
+
+  const dFromU = u => D_MIN*Math.pow(D_MAX/D_MIN, u/1000);
+  const uFromD = d => 1000*Math.log(d/D_MIN)/Math.log(D_MAX/D_MIN);
+  const area = () => S.areaC*1e-4;
+
+  /* ---------------- 物理核心 ---------------- */
+  // 平行板电容器：C = ε0·εr·S/d
+  function capacitance(d){ return EPS0*S.er*area()/d; }
+
+  function phys(){
+    const A = area(), d = S.dEff;
+    const C = capacitance(d);
+    let U, Q;
+    if(S.src === 'V'){ U = S.U; Q = C*U; } else { Q = S.Qf; U = Q/Math.max(C,1e-30); }
+    const E = U/d;
+    const W = 0.5*C*U*U;
+    const dCdd = -EPS0*S.er*A/(d*d);       // dC/dd = -ε0εrS/d² = -C/d
+    return {A,d,C,U,Q,E,W,dCdd,sigma: Q/A};
+  }
+
+  // 传感模式：极板间距 d0 因被测物推动而改变 x，C 随之改变
+  function sensorNow(t){
+    const d0 = S.dBase;
+    const x = SEN.amp*Math.sin(2*Math.PI*SEN.f*t);        // 正 = 极板靠近
+    const C0 = capacitance(d0);
+    const C  = capacitance(Math.max(d0 - x, d0*0.2));
+    return {x, d0, C0, C, dC: C-C0, sen: C0/d0, F: SEN.k*x};
+  }
+  function noiseAt(t){
+    const s = Math.sin(t*127.1)*43758.5453;
+    return (s - Math.floor(s))*2 - 1;
+  }
+
+  /* ---------------- 单位格式化 ---------------- */
+  function eng(v, unit, digits){
+    const a = Math.abs(v);
+    const tb = [[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];
+    for(const [k,p] of tb){
+      if(a >= k || k === 1e-15){
+        let x = v/k;
+        let dg = digits;
+        if(Math.abs(x) >= 100) dg = Math.min(digits,1);
+        else if(Math.abs(x) >= 10) dg = Math.min(digits,2);
+        return {n: x.toFixed(dg), u: p + unit};
+      }
+    }
+    return {n: v.toFixed(digits), u: unit};
+  }
+  const fmtD = m => m >= 1e-3 ? (m*1e3).toFixed(2) : (m*1e6).toFixed(0);
+
+  /* ---------------- DOM ---------------- */
+  const el = {
+    sD:$('#s-d'), sA:$('#s-a'), sE:$('#s-er'), sU:$('#s-u'), selEr:$('#sel-er'),
+    vD:$('#v-d'), uD:$('#u-d'), vA:$('#v-a'), vE:$('#v-e'), vU:$('#v-u'),
+    rC:$('#r-c'), rQ:$('#r-q'), rE:$('#r-e'), rW:$('#r-w'),
+    rSen:$('#r-sen'), rRel:$('#r-rel'), rSig:$('#r-sig'),
+    sx:$('#s-x'), sdc:$('#s-dc'), ssen:$('#s-sen'), sf:$('#s-f'),
+    sc0:$('#s-c0'), sc0k:$('#s-c0k'), sres:$('#s-res'),
+    srcDot:$('#srcDot'), srcTxt:$('#srcTxt'), modeName:$('#modeName'), live:$('#liveTxt'),
+    capT:$('#capT'), capS:$('#capS'), titleCard:$('#titleCard'), cursor:$('#cursor'), ring:$('#clickRing'),
+    rsLabel:$('#rsLabel')
+  };
+
+  /* ---------------- 交互 ---------------- */
+  function labels(){
+    el.vD.textContent = fmtD(S.dBase);
+    el.uD.textContent = S.dBase >= 1e-3 ? 'mm' : 'µm';
+    el.vA.textContent = S.areaC;
+    el.vE.textContent = (+S.er).toFixed(2);
+    el.vU.textContent = (+S.U).toFixed(1);
+    el.sD.value = Math.round(uFromD(S.dBase));
+    el.sA.value = S.areaC;
+    el.sE.value = S.er;
+    el.selEr.value = nearestErStr(S.er);
+  }
+  function readInputs(){
+    S.dBase = dFromU(+el.sD.value);
+    S.areaC = +el.sA.value;
+    S.er = +el.sE.value;
+    S.U = +el.sU.value;
+    S.dEff = S.dBase;
+    labels();
+  }
+  function nearestErStr(v){
+    let best = el.selEr.options[0].value, bd = 1e9;
+    for(const o of el.selEr.options){
+      const dd = Math.abs(parseFloat(o.value)-v);
+      if(dd < bd){ bd = dd; best = o.value; }
+    }
+    return best;
+  }
+  el.sD.addEventListener('input', ()=>{ S.osc=false; segSync(); readInputs(); render(performance.now()); });
+  el.sA.addEventListener('input', ()=>{ readInputs(); render(performance.now()); });
+  el.sE.addEventListener('input', ()=>{ readInputs(); render(performance.now()); });
+  el.selEr.addEventListener('change', ()=>{ el.sE.value = el.selEr.value; readInputs(); render(performance.now()); });
+  el.sU.addEventListener('input', ()=>{ readInputs(); segSync(); render(performance.now()); });
+
+  function segSync(){
+    document.querySelectorAll('#srcSeg button').forEach(b=>b.classList.toggle('on', b.dataset.src===S.src));
+    document.querySelectorAll('#oscSeg button').forEach(b=>b.classList.toggle('on', (b.dataset.osc==='1')===S.osc));
+    el.srcDot.style.background = S.src==='V' ? 'var(--green)' : 'var(--amber)';
+    el.srcDot.style.boxShadow = '0 0 9px ' + (S.src==='V' ? 'var(--green)' : 'var(--amber)');
+    el.srcTxt.textContent = S.src==='V' ? ('电源接通 · '+S.U.toFixed(1)+' V') : '已断开 · 电荷守恒';
+  }
+  function setSrc(v){
+    if(v===S.src) return;
+    if(v==='Q'){ S.Qf = phys().Q; }
+    S.src = v; segSync(); render(performance.now());
+  }
+  document.querySelectorAll('#srcSeg button').forEach(b=>b.addEventListener('click',()=>setSrc(b.dataset.src)));
+  document.querySelectorAll('#oscSeg button').forEach(b=>b.addEventListener('click',()=>{
+    S.osc = b.dataset.osc==='1'; segSync();
+  }));
+
+  function setView(v){
+    S.view = v;
+    document.body.classList.toggle('sensor', v==='sensor');
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.view===v));
+    el.modeName.textContent = v==='sensor' ? '电容式微位移传感 · 手术机器人末端' : '静电场 · 平行板模型';
+    el.rsLabel.textContent = v==='sensor' ? '锁相解调' : '解析解';
+    S.chartTab = v==='sensor' ? 'sig' : 'cd';
+    document.querySelectorAll('.chart-tabs button').forEach(b=>b.classList.toggle('on', b.dataset.chart===S.chartTab));
+    render(performance.now());
+  }
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setView(t.dataset.view)));
+  document.querySelectorAll('.chart-tabs button').forEach(b=>b.addEventListener('click',()=>{
+    S.chartTab = b.dataset.chart;
+    document.querySelectorAll('.chart-tabs button').forEach(x=>x.classList.toggle('on', x===b));
+    drawChart();
+  }));
+
+  const PRESETS = {
+    std:  {d:2.0e-3, a:100, er:1.00, U:12, view:'cap'},
+    mic:  {d:0.35e-3, a:60, er:2.20, U:8,  view:'cap'},
+    touch:{d:0.50e-3, a:420, er:3.00, U:5,  view:'cap'},
+    surg: {d:0.12e-3, a:1,   er:1.00, U:5,  view:'sensor'}
+  };
+  function applyPreset(key){
+    const p = PRESETS[key]; if(!p) return;
+    S.osc = false;
+    S.dBase = p.d; S.areaC = p.a; S.er = p.er; S.U = p.U; S.src = 'V';
+    S.dEff = p.d; labels(); segSync(); setView(p.view);
+  }
+  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.preset)));
+  $('#btn-reset').addEventListener('click', ()=>applyPreset('std'));
+  $('#btn-full').addEventListener('click', ()=>{
+    const d = document.documentElement;
+    if(!document.fullscreenElement){ d.requestFullscreen && d.requestFullscreen(); }
+    else document.exitFullscreen();
+  });
+  $('#btn-csv').addEventListener('click', ()=>{
+    const rows = [['d_mm','S_cm2','eps_r','U_V','C_pF','Q_pC','E_kV_per_m','W_nJ']];
+    for(let i=0;i<=100;i++){
+      const d = D_MIN + (D_MAX-D_MIN)*i/100;
+      const C = capacitance(d), Q = C*S.U;
+      rows.push([ (d*1e3).toFixed(4), S.areaC, S.er.toFixed(2), S.U,
+                  (C*1e12).toFixed(4), (Q*1e12).toFixed(4),
+                  (S.U/d/1e3).toFixed(4), (0.5*C*S.U*S.U*1e9).toFixed(6) ]);
+    }
+    const csv = '\ufeff' + rows.map(r=>r.join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download = 'capacitor_C_d_sweep.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.code==='Space'){ S.playing = !S.playing; e.preventDefault(); }
+    if(e.key==='r'||e.key==='R') applyPreset('std');
+  });
+
+  /* ---------------- 画布 ---------------- */
+  const sceneC = $('#scene'), sceneG = sceneC.getContext('2d');
+  const chartC = $('#chart'), chartG = chartC.getContext('2d');
+  let SW = 800, SH = 400, CW = 600, CH = 190;
+
+  function fitCanvas(c, g){
+    const r = c.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.max(1, Math.round(r.width*dpr));
+    c.height = Math.max(1, Math.round(r.height*dpr));
+    g.setTransform(dpr,0,0,dpr,0,0);
+    return {w:r.width, h:r.height};
+  }
+  function resizeAll(){
+    let r = fitCanvas(sceneC, sceneG); SW = r.w; SH = r.h;
+    r = fitCanvas(chartC, chartG); CW = r.w; CH = r.h;
+    render(performance.now());
+  }
+  window.addEventListener('resize', resizeAll);
+
+  function roundRect(g,x,y,w,h,r){
+    r = Math.min(r, Math.min(w,h)/2);
+    g.beginPath();
+    g.moveTo(x+r,y); g.lineTo(x+w-r,y); g.quadraticCurveTo(x+w,y,x+w,y+r);
+    g.lineTo(x+w,y+h-r); g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    g.lineTo(x+r,y+h); g.quadraticCurveTo(x,y+h,x,y+h-r);
+    g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
+  }
+
+  const GAP_MAX_PX = 186;
+  function gapPxOf(d){ return 26 + GAP_MAX_PX*Math.pow(clamp(d,1e-5,5e-3)/5e-3, 0.62); }
+  function plateWFor(areaC, w){ return clamp(96 + Math.sqrt(areaC)*14, 170, w*0.46); }
+
+  function drawScene(t){
+    const g = sceneG, w = SW, h = SH;
+    g.clearRect(0,0,w,h);
+    g.strokeStyle = 'rgba(96,150,230,.055)'; g.lineWidth = 1;
+    for(let x=0;x<w;x+=30){ g.beginPath(); g.moveTo(x+.5,0); g.lineTo(x+.5,h); g.stroke(); }
+    for(let y=0;y<h;y+=30){ g.beginPath(); g.moveTo(0,y+.5); g.lineTo(w,y+.5); g.stroke(); }
+
+    const sensor = S.view === 'sensor';
+    const sn = sensorNow(t);
+    const gapBase = clamp(S.dBase*1e6*1.2, 70, 156);
+    const gapPx = sensor ? clamp(gapBase - sn.x/1e-6*26, 40, 210) : gapPxOf(S.dEff);
+    const cy = sensor ? h*0.60 : h*0.53;
+    const topY = cy - gapPx/2, botY = cy + gapPx/2;
+    const plateW = sensor ? Math.min(w*0.42, 230) : plateWFor(S.areaC, w);
+    const px = w*0.5 - plateW/2;
+    const ph = 12;
+    const p = sensor ? {C: sn.C, C0: sn.C0, dC: sn.dC, E: 0, Q: 0, W: 0, U: 0} : phys();
+
+    // 介质
+    const epsT = clamp((S.er-1)/5, 0, 1);
+    if(botY - topY > ph){
+      const dg = g.createLinearGradient(0, topY, 0, botY);
+      dg.addColorStop(0, `rgba(${Math.round(70+110*epsT)},${Math.round(180-30*epsT)},${Math.round(255-60*epsT)},${0.10+0.16*epsT})`);
+      dg.addColorStop(1, `rgba(${Math.round(50+110*epsT)},${Math.round(140-30*epsT)},${Math.round(230-60*epsT)},${0.04+0.12*epsT})`);
+      g.fillStyle = dg;
+      g.fillRect(px, topY+ph/2, plateW, Math.max(0, botY-topY-ph));
+    }
+    if(S.er > 1.02){                        // 介质分子花纹
+      g.fillStyle = 'rgba(170,215,255,.18)';
+      const rows = Math.max(1, Math.floor((botY-topY)/26));
+      for(let i=0;i<Math.round(plateW/26);i++)
+        for(let j=0;j<rows;j++){
+          const dx = px+14+i*26, dy = topY+ph/2+15+j*26;
+          if(dy < botY-ph/2-5){ g.beginPath(); g.arc(dx,dy,1.6,0,7); g.fill(); }
+        }
+    }
+
+    // 电场线
+    const Eline = sensor ? (Math.abs(sn.dC)*1e15*1.0 + 30) : p.E;
+    const alpha = clamp(Eline/2.6e5, 0.07, 1);
+    const lines = 9;
+    for(let i=0;i<lines;i++){
+      const lx = px + plateW*(i+0.5)/lines;
+      const x1 = topY+ph/2, x2 = botY-ph/2;
+      if(x2-x1 < 8) continue;
+      const lg = g.createLinearGradient(0,x1,0,x2);
+      lg.addColorStop(0,`rgba(150,220,255,${alpha*0.9})`);
+      lg.addColorStop(.5,`rgba(90,170,255,${alpha*0.45})`);
+      lg.addColorStop(1,`rgba(150,220,255,${alpha*0.9})`);
+      g.strokeStyle = lg; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(lx,x1); g.lineTo(lx,x2); g.stroke();
+      const my = (x1+x2)/2;
+      g.fillStyle = `rgba(170,230,255,${alpha*0.95})`;
+      g.beginPath(); g.moveTo(lx,my+5); g.lineTo(lx-3.4,my-2.4); g.lineTo(lx+3.4,my-2.4); g.closePath(); g.fill();
+    }
+
+    // 极板
+    function plate(y){
+      const pgr = g.createLinearGradient(0,y-ph/2,0,y+ph/2);
+      pgr.addColorStop(0,'#e2eefc'); pgr.addColorStop(.42,'#a8c0dd'); pgr.addColorStop(1,'#5f7898');
+      g.fillStyle = pgr;
+      roundRect(g,px,y-ph/2,plateW,ph,4); g.fill();
+      g.strokeStyle = 'rgba(215,240,255,.75)'; g.lineWidth = 1; g.stroke();
+      g.save();
+      g.shadowColor = 'rgba(80,190,255,.9)'; g.shadowBlur = 18;
+      g.strokeStyle = 'rgba(130,215,255,.9)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(px+3, y-ph/2-0.4); g.lineTo(px+plateW-3, y-ph/2-0.4); g.stroke();
+      g.restore();
+    }
+    plate(topY); plate(botY);
+
+    // 电荷
+    const qn = sensor ? 5 : clamp(Math.round(3 + 6*clamp(p.Q/2e-10,0,1)), 3, 9);
+    g.font = 'bold 15px "Segoe UI",sans-serif';
+    for(let i=0;i<qn;i++){
+      const x = px + plateW*(i+0.5)/qn;
+      g.fillStyle = 'rgba(130,225,255,.95)'; g.fillText('+', x-4, topY-ph/2-8);
+      g.fillStyle = 'rgba(135,190,255,.92)'; g.fillText('−', x-5, botY+ph/2+18);
+    }
+
+    // d 标注
+    const dxL = px - 26;
+    g.strokeStyle = 'rgba(140,190,255,.45)'; g.lineWidth = 1; g.setLineDash([4,4]);
+    g.beginPath();
+    g.moveTo(px-8, topY); g.lineTo(dxL-7, topY);
+    g.moveTo(px-8, botY); g.lineTo(dxL-7, botY);
+    g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(160,215,255,.9)';
+    g.beginPath(); g.moveTo(dxL,topY+3); g.lineTo(dxL,botY-3); g.stroke();
+    g.beginPath(); g.moveTo(dxL,topY); g.lineTo(dxL-4,topY+7); g.lineTo(dxL+4,topY+7); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(dxL,botY); g.lineTo(dxL-4,botY-7); g.lineTo(dxL+4,botY-7); g.closePath(); g.fill();
+    g.save();
+    g.translate(dxL-11, (topY+botY)/2); g.rotate(-Math.PI/2);
+    g.fillStyle = '#9fdcff'; g.font = '600 13px "Cascadia Mono",monospace'; g.textAlign = 'center';
+    g.fillText('d = ' + (sensor ? (S.dBase*1e6).toFixed(0)+' µm' : fmtD(S.dEff) + (S.dEff>=1e-3?' mm':' µm')), 0, 0);
+    g.restore(); g.textAlign = 'left';
+
+    // S 标注
+    if(!sensor){
+      const sy = topY - 32;
+      g.strokeStyle = 'rgba(140,190,255,.5)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(px,sy+8); g.lineTo(px,sy); g.lineTo(px+plateW,sy); g.lineTo(px+plateW,sy+8); g.stroke();
+      g.fillStyle = '#9fdcff'; g.font = '600 12px "Cascadia Mono",monospace'; g.textAlign = 'center';
+      g.fillText('S = ' + S.areaC + ' cm²', px+plateW/2, sy-7);
+      g.textAlign = 'left';
+    } else {
+      g.fillStyle = 'rgba(150,190,230,.8)'; g.font = '600 11px "Cascadia Mono",monospace';
+      g.textAlign = 'right';
+      g.fillText('S = ' + S.areaC + ' cm²　εᵣ = ' + S.er.toFixed(2), w-14, 60);
+      g.textAlign = 'left';
+    }
+
+    // 电源 / 导线
+    if(!sensor){
+      const bx = px - 96;
+      if(bx > 26 && S.src === 'V'){
+        g.strokeStyle = 'rgba(150,200,255,.45)'; g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(px, topY); g.lineTo(bx+20, topY); g.lineTo(bx+20, cy-15);
+        g.moveTo(px, botY); g.lineTo(bx+20, botY); g.lineTo(bx+20, cy+15);
+        g.stroke();
+        g.strokeStyle = 'rgba(205,235,255,.9)';
+        g.beginPath(); g.moveTo(bx+9, cy-15); g.lineTo(bx+31, cy-15);
+        g.moveTo(bx+13, cy+15); g.lineTo(bx+27, cy+15); g.stroke();
+        g.beginPath(); g.moveTo(bx+20, cy-15); g.lineTo(bx+20, cy+15); g.lineWidth = 1.2; g.stroke();
+        g.fillStyle = '#9fdcff'; g.font = '600 11px "Cascadia Mono",monospace';
+        g.fillText(S.U.toFixed(1)+' V', bx+6, cy+36);
+      } else if(bx > 26){
+        g.fillStyle = 'rgba(255,182,72,.9)'; g.font = '600 11px "Cascadia Mono",monospace';
+        g.fillText('已断开 · Q 恒定', Math.max(12, bx-2), topY-14);
+      }
+    }
+
+    if(sensor){
+      // 器械末端
+      const pw = 56, pX = px + plateW*0.5 - pw/2;
+      g.fillStyle = 'rgba(150,175,205,.20)';
+      roundRect(g, pX, topY-66, pw, 42, 7); g.fill();
+      g.strokeStyle = 'rgba(190,220,255,.5)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = 'rgba(170,205,240,.9)'; g.font = '11px "Segoe UI",sans-serif'; g.textAlign = 'center';
+      g.fillText('器械末端', pX+pw/2, topY-74);
+      g.textAlign = 'left';
+      // 位移指示：以静止位置为参考线（放大 26×）
+      const topY0 = cy - gapBase/2;
+      const dyPx = topY - topY0;
+      g.strokeStyle = 'rgba(255,182,72,.32)'; g.lineWidth = 1; g.setLineDash([4,4]);
+      g.beginPath(); g.moveTo(px-16, topY0); g.lineTo(px+plateW+8, topY0); g.stroke(); g.setLineDash([]);
+      const ax = px + plateW*0.12;
+      g.strokeStyle = 'rgba(255,182,72,.9)'; g.lineWidth = 1.4;
+      if(Math.abs(dyPx) > 2){
+        g.beginPath(); g.moveTo(ax, topY0); g.lineTo(ax, topY); g.stroke();
+        const dir = dyPx > 0 ? 1 : -1;
+        g.beginPath(); g.moveTo(ax, topY+dir*0); g.lineTo(ax-4, topY-dir*7); g.lineTo(ax+4, topY-dir*7); g.closePath();
+        g.fillStyle = 'rgba(255,182,72,.95)'; g.fill();
+      }
+      g.beginPath(); g.arc(ax, topY, 3.2, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,205,130,.95)'; g.font = '600 12px "Cascadia Mono",monospace';
+      g.fillText('Δd = ' + (sn.x*1e6).toFixed(2) + ' µm', Math.max(12, px-172), topY - 10);
+      g.fillStyle = 'rgba(140,170,205,.75)'; g.font = '10px "Segoe UI",sans-serif';
+      g.fillText('位移已放大 26× 显示', Math.max(12, px-172), topY + 8);
+      // 刻度尺
+      const rx = px + plateW + 26, ry0 = cy - 92, ry1 = cy + 92;
+      g.strokeStyle = 'rgba(140,190,255,.32)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(rx, ry0); g.lineTo(rx, ry1); g.stroke();
+      for(let i=0;i<=8;i++){
+        const yy = ry0 + (ry1-ry0)*i/8, big = i%2===0;
+        g.beginPath(); g.moveTo(rx,yy); g.lineTo(rx+(big?9:5),yy); g.stroke();
+      }
+      g.fillStyle = 'rgba(140,180,220,.7)'; g.font = '9.5px "Cascadia Mono",monospace';
+      g.fillText('µm', rx+13, ry0-6);
+    } else {
+      // 拖动把手
+      const hx = px + plateW + 14;
+      g.fillStyle = 'rgba(58,215,255,.92)';
+      g.beginPath(); g.arc(hx, topY, 5.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(hx, botY, 5.5, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(58,215,255,.5)'; g.setLineDash([3,4]);
+      g.beginPath(); g.moveTo(hx, topY+8); g.lineTo(hx, botY-8); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(120,205,255,.85)'; g.font = '10px "Segoe UI",sans-serif';
+      g.fillText('拖动', hx+9, cy+4);
+      // 场强条
+      const barW = 110, barX = w-14-barW, barY = h-22;
+      const k = clamp(Math.abs(p.E)/3e5, 0, 1);
+      g.fillStyle = 'rgba(20,34,56,.85)'; roundRect(g, barX, barY, barW, 11, 5.5); g.fill();
+      const bg = g.createLinearGradient(barX,0,barX+barW,0);
+      bg.addColorStop(0,'#3ad7ff'); bg.addColorStop(1,'#ff7ab6');
+      g.fillStyle = bg; roundRect(g, barX+1, barY+1, (barW-2)*k, 9, 4.5); g.fill();
+      g.fillStyle = 'rgba(150,175,205,.85)'; g.font = '9.5px "Cascadia Mono",monospace';
+      g.fillText('电场强度', barX, barY-5);
+    }
+  }
+
+  /* ---------------- 曲线 ---------------- */
+  function drawChart(){
+    const g = chartG, w = CW, h = CH;
+    g.clearRect(0,0,w,h);
+    const pad = {l:52, r:14, t:32, b:30};
+    const box = {x0:pad.l, y0:pad.t, x1:w-pad.r, y1:h-pad.b};
+    g.strokeStyle = 'rgba(96,150,230,.10)'; g.lineWidth = 1;
+    for(let i=1;i<=4;i++){ const y = box.y0 + (box.y1-box.y0)*i/4; g.beginPath(); g.moveTo(box.x0,y); g.lineTo(box.x1,y); g.stroke(); }
+    g.strokeStyle = 'rgba(120,175,245,.32)';
+    g.beginPath(); g.moveTo(box.x0,box.y0); g.lineTo(box.x0,box.y1); g.lineTo(box.x1,box.y1); g.stroke();
+
+    if(S.view==='sensor' || S.chartTab==='sig') drawSig(g, box);
+    else drawCD(g, box);
+  }
+
+  function drawCD(g, box){
+    const {x0,y0,x1,y1} = box;
+    const dMinV = 3e-4, dMaxV = 5e-3;
+    const yMaxP = capacitance(dMinV)*1e12*1.06;          // 以 pF 计
+    const UY = yMaxP >= 2000 ? {k:1e-3, u:'nF'} : {k:1, u:'pF'};
+    const X = d => x0 + (clamp(d,0,dMaxV)/dMaxV)*(x1-x0);
+    const Y = cpF => y1 - clamp(cpF,0,yMaxP)/yMaxP*(y1-y0);
+
+    g.fillStyle = 'rgba(130,160,200,.7)'; g.font = '9.5px "Cascadia Mono",monospace';
+    g.textAlign = 'right';
+    for(let i=0;i<=4;i++){
+      const v = yMaxP*i/4*UY.k;
+      g.fillText(v.toFixed(UY.u==='nF'?2:0), x0-7, y1-(y1-y0)*i/4+3);
+    }
+    g.textAlign = 'center';
+    for(let i=0;i<=5;i++){
+      g.fillText((dMaxV*i/5*1e3).toFixed(0), x0+(x1-x0)*i/5, y1+15);
+    }
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(120,150,190,.9)'; g.font = '9.5px "Segoe UI",sans-serif';
+    g.fillText('C / '+UY.u, 10, 20);
+    g.textAlign = 'right';
+    g.fillText('d / mm', x1, CH - 5);
+    g.textAlign = 'left';
+
+    // 曲线
+    g.save();
+    g.beginPath(); g.rect(x0, y0-1, x1-x0, y1-y0+2); g.clip();
+    g.beginPath();
+    for(let i=0;i<=240;i++){
+      const d = dMinV + (dMaxV-dMinV)*i/240;
+      const xx = X(d), yy = Y(capacitance(d)*1e12);
+      i ? g.lineTo(xx,yy) : g.moveTo(xx,yy);
+    }
+    g.strokeStyle = '#3ad7ff'; g.lineWidth = 2;
+    g.shadowColor = 'rgba(58,215,255,.55)'; g.shadowBlur = 10; g.stroke();
+    g.shadowBlur = 0;
+    g.lineTo(X(dMaxV), y1); g.lineTo(X(dMinV), y1); g.closePath();
+    const fg = g.createLinearGradient(0,y0,0,y1);
+    fg.addColorStop(0,'rgba(58,215,255,.18)'); fg.addColorStop(1,'rgba(58,215,255,0)');
+    g.fillStyle = fg; g.fill();
+    g.restore();
+
+    // 当前点
+    const cd = S.view==='cap' ? S.dEff : S.dBase;
+    const ccP = capacitance(cd)*1e12;
+    const mx = X(cd), my = Y(ccP);
+    g.setLineDash([3,4]); g.strokeStyle = 'rgba(255,182,72,.5)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(mx,y1); g.lineTo(mx,my); g.lineTo(x0,my); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(mx,my,5,0,7);
+    g.fillStyle = '#ffb648'; g.shadowColor = 'rgba(255,182,72,.9)'; g.shadowBlur = 12; g.fill();
+    g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.stroke();
+
+    g.fillStyle = '#ffd089'; g.font = '600 10.5px "Cascadia Mono",monospace';
+    const val = ccP*UY.k;
+    const lab = 'C = ' + val.toFixed(val>=100?0:1) + ' ' + UY.u;
+    g.fillText(lab, clamp(mx+10, x0+8, x1-96), Math.max(y0+12, my-9));
+
+    g.fillStyle = 'rgba(150,185,225,.8)'; g.font = '10px "Segoe UI",sans-serif';
+    g.fillText('C ∝ 1/d（双曲线）', x0+8, y1-8);
+  }
+
+  function drawSig(g, box){
+    const {x0,y0,x1,y1} = box;
+    const win = 3.0, tEnd = S.t, t0 = tEnd - win;
+    const dCmax = Math.abs(capacitance(Math.max(S.dBase-SEN.amp, S.dBase*0.2)) - capacitance(S.dBase));
+    const A = Math.max(60e-15, dCmax*1.3);
+    const X = tt => x0 + (tt-t0)/win*(x1-x0);
+    const Y = v => (y0+y1)/2 - clamp(v,-A,A)/A*((y1-y0)/2);
+
+    g.strokeStyle = 'rgba(96,150,230,.16)';
+    g.beginPath(); g.moveTo(x0,(y0+y1)/2); g.lineTo(x1,(y0+y1)/2); g.stroke();
+
+    g.fillStyle = 'rgba(130,160,200,.7)'; g.font = '9.5px "Cascadia Mono",monospace'; g.textAlign = 'right';
+    const u = A >= 500e-15 ? {k:1e12,u:'pF'} : {k:1e15,u:'fF'};
+    g.fillText('+' + (A*u.k).toFixed(0), x0-6, y0+8);
+    g.fillText('0', x0-6, (y0+y1)/2+3);
+    g.fillText('−' + (A*u.k).toFixed(0), x0-6, y1);
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(120,150,190,.9)'; g.font = '9.5px "Segoe UI",sans-serif';
+    g.fillText('ΔC / '+u.u, 8, y0-3);
+    g.fillText('t / s', x1-32, y0-3);
+
+    // 真值
+    g.beginPath();
+    for(let i=0;i<=160;i++){
+      const tt = t0 + win*i/160;
+      const v = tt < 0 ? 0 : sensorNow(tt).dC;
+      const xx = X(tt), yy = Y(v);
+      i ? g.lineTo(xx,yy) : g.moveTo(xx,yy);
+    }
+    g.strokeStyle = '#ffb648'; g.lineWidth = 1.5; g.stroke();
+
+    // 采样点（带锁相噪声）
+    g.fillStyle = 'rgba(58,215,255,.75)';
+    for(let i=0;i<120;i++){
+      const tt = t0 + win*i/119;
+      if(tt < 0) continue;
+      const meas = sensorNow(tt).dC + noiseAt(tt*7.3)*SEN.sigma;
+      g.beginPath(); g.arc(X(tt), Y(meas), 1.5, 0, 7); g.fill();
+    }
+
+    const sn = sensorNow(tEnd);
+    g.beginPath(); g.arc(X(tEnd), Y(sn.dC), 4.4, 0, 7); g.fillStyle = '#fff'; g.fill();
+    g.fillStyle = 'rgba(255,205,130,.95)'; g.font = '600 10.5px "Cascadia Mono",monospace';
+    g.fillText('ΔC = ' + (sn.dC*u.k).toFixed(1) + ' ' + u.u, x0+8, y0+12);
+  }
+
+  /* ---------------- 读数 ---------------- */
+  function setMetric(spanEl, number, unit){
+    spanEl.textContent = number;
+    const ue = spanEl.parentElement.querySelector('.u');
+    if(ue) ue.textContent = unit;
+  }
+  function syncReadouts(t){
+    if(S.view === 'sensor'){
+      const sn = sensorNow(t);
+      const meas = sn.dC + noiseAt(t*7.3)*SEN.sigma;
+      el.sx.textContent = (sn.x*1e6).toFixed(2);
+      el.sdc.textContent = (meas*1e15).toFixed(1);
+      el.ssen.textContent = (sn.sen*1e15/1e6).toFixed(1);
+      el.sf.textContent = Math.abs(sn.F*1e6).toFixed(1);
+      el.sc0.textContent = eng(sn.C0,'F',3).n + ' ' + eng(sn.C0,'F',3).u;
+      el.sc0k.textContent = '基准电容 C₀（d₀ = ' + (S.dBase*1e6).toFixed(0) + ' µm）';
+      const resNm = S.dBase*SEN.sigma/Math.max(sn.C0,1e-18)*1e9;
+      el.sres.textContent = resNm < 1 ? '< 1 nm' : '≈ ' + resNm.toFixed(0) + ' nm';
+      return;
+    }
+    const p = phys();
+    const c = eng(p.C,'F',3), q = eng(p.Q,'C',3), e = eng(p.E,'V/m',3), w = eng(p.W,'J',3), s = eng(Math.abs(p.sigma),'C/m²',3);
+    setMetric(el.rC, c.n, c.u);
+    setMetric(el.rQ, q.n, q.u);
+    setMetric(el.rE, e.n, e.u);
+    setMetric(el.rW, w.n, w.u);
+    const sen = eng(Math.abs(p.dCdd)*1e-3,'F/mm',3);
+    el.rSen.textContent = '−' + sen.n + ' ' + sen.u;
+    el.rRel.textContent = (Math.abs(p.dCdd/p.C)*1e-6*100).toFixed(3) + ' %/µm';
+    el.rSig.textContent = s.n + ' ' + s.u;
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  let lastT = 0, fps = 60, lastFrame = 0;
+  function render(tms){
+    const t = tms/1000;
+    if(!REC){
+      if(S.osc) S.dEff = S.dBase*(1 + 0.06*Math.sin(2*Math.PI*1.0*t));
+      else S.dEff = S.dBase;
+      S.t = t;
+    }
+    drawScene(t);
+    drawChart();
+    syncReadouts(t);
+    if(lastFrame){ fps = fps*0.9 + (1000/Math.max(1, tms-lastFrame))*0.1; }
+    lastFrame = tms;
+    el.live.textContent = S.view==='sensor' ? '锁相放大 · 1.0 kHz · SNR 46 dB' : 'fps ' + Math.max(1, Math.round(fps));
+  }
+  if(!REC){
+    (function loop(ts){ render(ts); requestAnimationFrame(loop); })(performance.now());
+  }
+
+  /* ---------------- 拖动极板 ---------------- */
+  sceneC.addEventListener('mousedown', e=>{
+    if(S.view==='sensor') return;
+    const r = sceneC.getBoundingClientRect();
+    const cy = r.height*0.53;
+    const gp = gapPxOf(S.dEff);
+    if(Math.abs(e.clientY-r.top-(cy-gp/2)) < 20 || Math.abs(e.clientY-r.top-(cy+gp/2)) < 20){
+      S.dragging = true; sceneC.style.cursor = 'grabbing';
+    }
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!S.dragging) return;
+    const r = sceneC.getBoundingClientRect();
+    const cy = r.height*0.53;
+    const gp = clamp(2*(cy - (e.clientY - r.top)), 32, 32+GAP_MAX_PX);
+    const d = 5e-3*Math.pow((gp-26)/GAP_MAX_PX, 1/0.62);
+    S.osc = false; segSync();
+    S.dBase = clamp(d, D_MIN, D_MAX); S.dEff = S.dBase; labels();
+    render(performance.now());
+  });
+  window.addEventListener('mouseup', ()=>{ S.dragging = false; sceneC.style.cursor = 'default'; });
+
+  /* ---------------- 录制导演 ---------------- */
+  const TL = {
+    intro:[0,3.0], dDown:[3.0,8.8], curve:[8.8,12.2], areaUp:[12.2,16.6],
+    diel:[16.6,20.2], plateDrag:[20.2,25.4], sensor:[25.4,31.8], sweep:[31.8,38.4], outro:[38.4,43.0]
+  };
+  const CAPT = {
+    intro:   ['平行板电容器 · 数字孪生平台', '两板带等量异号电荷 ±Q，板间为匀强电场'],
+    dDown:   ['① 调节极板间距 d —— C 随 d 减小而增大', 'C = ε₀εᵣS/d　⇒　d ↓ 则 C ↑（反比关系）'],
+    curve:   ['② C–d 特性曲线：一条标准的 1/d 双曲线', '间距等量减半，电容恰好加倍'],
+    areaUp:  ['③ 增大正对面积 S —— C 与 S 成正比', 'C ∝ S：面积越大，容纳电荷的本领越强'],
+    diel:    ['④ 插入介质（云母 εᵣ = 5.4）—— C 与 εᵣ 成正比', '介质极化削弱板间场强，等效于「缩小」了间距'],
+    plateDrag:['⑤ 直接拖动极板：孪生体与实物装置同步', '几何量一变，C、Q、E、W 全部实时更新'],
+    sensor:  ['⑥ 微位移传感：把 Δd 变成可测的 ΔC', 'ΔC/C = Δd/d，据此反推亚微米级位移'],
+    sweep:   ['⑦ 全量程扫描：间距越小，灵敏度越高', '|dC/C|/dd = 1/d，这正是电容式传感器的设计依据'],
+    outro:   ['结论：C = ε₀εᵣS / d', 'd↓ → C↑；微位移 → ΔC → 反推位移，实现精准力/位反馈']
+  };
+  const R = {x: 640, y: 400, init: false, clickT: -9};
+
+  function posOf(sel){
+    const e = document.querySelector(sel);
+    if(!e) return {x:640, y:400};
+    const r = e.getBoundingClientRect();
+    return {x: r.left + r.width/2, y: r.top + r.height/2};
+  }
+  function sliderPosOf(sel, frac){
+    const e = document.querySelector(sel);
+    const r = e.getBoundingClientRect();
+    const pad = 8;
+    return {x: r.left + pad + (r.width-2*pad)*clamp(frac,0,1), y: r.top + r.height/2};
+  }
+  function hot(sel){
+    document.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));
+    const e = sel && document.querySelector(sel);
+    if(e) e.classList.add('hot');
+  }
+  function cap(a,b){ el.capT.textContent = a; el.capS.textContent = b; }
+
+  /* 只读调试接口：便于外部脚本核对内部量（不影响交互） */
+  window.__DBG = { S, SEN, capacitance, sensorNow, area };
+  window.__REC = {
+    duration: TL.outro[1],
+    set(ms){
+      const t = ms/1000;
+      S.t = t; S.playing = false;
+
+      let d = 2.0e-3, a = 100, er = 1.0, U = 12, view = 'cap';
+      let cur = null, hsel = null, clk = -9, key = 'intro';
+
+      const P = (s,e)=> clamp((t-s)/(e-s), 0, 1);
+
+      if(t < TL.dDown[0]){ key='intro'; }
+      else if(t < TL.curve[0]){
+        key='dDown';
+        d = lerp(2.0e-3, 0.5e-3, easeIO(P(TL.dDown[0]+0.7, TL.dDown[1]-0.8)));
+        cur = sliderPosOf('#s-d', uFromD(d)/1000); hsel = '#s-d';
+      } else if(t < TL.areaUp[0]){
+        key='curve'; d = 0.5e-3; cur = posOf('#chart'); hsel = '#chart';
+      } else if(t < TL.diel[0]){
+        key='areaUp';
+        d = 0.5e-3; a = lerp(100, 380, easeIO(P(TL.areaUp[0]+0.7, TL.areaUp[1]-0.8)));
+        cur = sliderPosOf('#s-a', (a-1)/(600-1)); hsel = '#s-a';
+      } else if(t < TL.plateDrag[0]){
+        key='diel';
+        d = 0.5e-3; a = 380; er = lerp(1.0, 5.4, easeIO(P(TL.diel[0]+0.7, TL.diel[1]-0.4)));
+        cur = sliderPosOf('#s-er', (er-1)/5); hsel = '#s-er';
+        if(t > TL.diel[0]+1.2 && t < TL.diel[0]+1.45) clk = t-0.1;
+      } else if(t < TL.sensor[0]){
+        key='plateDrag';
+        d = lerp(0.5e-3, 1.6e-3, easeIO(P(TL.plateDrag[0]+0.8, TL.plateDrag[1]-0.9)));
+        a = 380; er = 5.4;
+        const rect = sceneC.getBoundingClientRect();
+        const gp = gapPxOf(d);
+        const pw = plateWFor(a, rect.width);
+        cur = {x: rect.left + rect.width*0.5 + pw/2 + 14, y: rect.top + rect.height*0.53 - gp/2};
+        hsel = '#scene';
+      } else if(t < TL.sweep[0]){
+        key='sensor';
+        view='sensor'; d = 0.12e-3; a = 1; er = 1.0;
+        cur = posOf('[data-view="sensor"]'); hsel = '.tabs';
+        if(t > TL.sensor[0]+0.4 && t < TL.sensor[0]+0.9) clk = TL.sensor[0]+0.55;
+        if(t > TL.sensor[0]+1.4) { cur = {x: 1000, y: 500}; hsel = null; }
+      } else if(t < TL.outro[0]){
+        key='sweep';
+        view='sensor'; d = 0.12e-3; a = 1;
+        // 在传感模式下扫动基准间距，展示灵敏度 1/d
+        const sw = Math.sin(Math.PI*P(TL.sweep[0]+0.5, TL.sweep[1]-0.5));
+        d = lerp(0.30e-3, 0.08e-3, sw);
+        cur = sliderPosOf('#s-d', uFromD(d)/1000); hsel = '#s-d';
+      } else {
+        key='outro';
+        view='sensor'; d = 0.10e-3; a = 1;
+        cur = {x: 640, y: 470}; hsel = null;
+      }
+
+      // ---- 应用状态 ----
+      S.osc = false; S.src = 'V'; S.Qf = 0;
+      S.dBase = d; S.dEff = d; S.areaC = Math.round(a); S.er = er; S.U = U;
+      if(view !== S.view){
+        S.view = view;
+        document.body.classList.toggle('sensor', view==='sensor');
+        document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x.dataset.view===view));
+        el.modeName.textContent = view==='sensor' ? '电容式微位移传感 · 手术机器人末端' : '静电场 · 平行板模型';
+        el.rsLabel.textContent = view==='sensor' ? '锁相解调' : '解析解';
+      }
+      S.chartTab = view==='sensor' ? 'sig' : 'cd';
+      document.querySelectorAll('.chart-tabs button').forEach(b=>b.classList.toggle('on', b.dataset.chart===S.chartTab));
+      labels(); segSync();
+
+      // ---- 标题卡 ----
+      const tOpacity = t < 2.1 ? 1 : (t < 2.7 ? (2.7-t)/0.6 : 0);
+      el.titleCard.style.opacity = String(clamp(tOpacity,0,1));
+      el.titleCard.style.display = t < 2.75 ? 'flex' : 'none';
+
+      // ---- 字幕 ----
+      cap(CAPT[key][0], CAPT[key][1]);
+      $('#caption').style.visibility = t < 2.75 ? 'hidden' : 'visible';
+
+      // ---- 光标 ----
+      if(cur){
+        if(!R.init){ R.x = cur.x; R.y = cur.y; R.init = true; }
+        R.x = lerp(R.x, cur.x, 0.32);
+        R.y = lerp(R.y, cur.y, 0.32);
+        if(Math.abs(R.x-cur.x) < 0.4) R.x = cur.x;
+        if(Math.abs(R.y-cur.y) < 0.4) R.y = cur.y;
+      }
+      el.cursor.style.transform = `translate3d(${R.x.toFixed(1)}px,${R.y.toFixed(1)}px,0)`;
+      el.cursor.style.opacity = (t < 2.4 || key === 'outro') ? '0' : '1';
+      const pulse = clamp(1 - Math.abs(t-clk)/0.5, 0, 1);
+      el.ring.style.transform = `scale(${0.45 + 1.7*(1-pulse)})`;
+      el.ring.style.opacity = String(pulse*0.95);
+      hot(hsel);
+
+      drawScene(t);
+      drawChart();
+      syncReadouts(t);
+      el.live.textContent = view==='sensor' ? '锁相放大 · 1.0 kHz · SNR 46 dB' : '解析解 · 实时计算';
+    }
+  };
+  if(REC) document.body.classList.add('rec');
+
+  labels(); segSync(); resizeAll();
+  setTimeout(resizeAll, 80);
+  setTimeout(resizeAll, 350);
+})();
+</script>
+</body>
+</html>
